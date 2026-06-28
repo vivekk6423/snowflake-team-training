@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snowflake Data Engineering — Team Training Course</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --ice:    #E8F4FD;
+    --cloud:  #C5DEFF;
+    --flake:  #29B5E8;
+    --deep:   #0B3D62;
+    --navy:   #06263E;
+    --white:  #F9FBFF;
+    --slate:  #64788E;
+    --gold:   #F5A623;
+    --green:  #2ECC71;
+    --red:    #E74C3C;
+    --text:   #1A2C3D;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, #0D4A73 60%, #0B6699 100%);
+    padding: 48px 32px 56px;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid rgba(41,181,232,0.25);
+  }
+  header::before {
+    content: '❄';
+    position: absolute;
+    right: -20px; top: -30px;
+    font-size: 260px;
+    opacity: 0.04;
+    line-height: 1;
+    user-select: none;
+  }
+  .header-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--flake);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    max-width: 700px;
+    color: #fff;
+  }
+  header h1 span { color: var(--flake); }
+  header p {
+    margin-top: 16px;
+    font-size: 16px;
+    color: var(--cloud);
+    max-width: 560px;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-top: 36px;
+  }
+  .stat {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(41,181,232,0.2);
+    border-radius: 10px;
+    padding: 14px 20px;
+    min-width: 130px;
+  }
+  .stat-n { font-size: 26px; font-weight: 700; color: var(--flake); }
+  .stat-l { font-size: 11px; color: var(--cloud); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+  /* ── NAV TABS ── */
+  nav {
+    background: var(--navy);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    overflow-x: auto;
+    gap: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 0 24px;
+  }
+  nav::-webkit-scrollbar { height: 0; }
+  nav button {
+    background: none;
+    border: none;
+    color: var(--slate);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 16px 20px;
+    cursor: pointer;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: color .2s, border-color .2s;
+  }
+  nav button:hover { color: var(--cloud); }
+  nav button.active { color: var(--flake); border-bottom-color: var(--flake); }
+
+  /* ── MAIN ── */
+  main { max-width: 960px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  section.tab-panel { display: none; }
+  section.tab-panel.active { display: block; }
+
+  /* ── PHASE CARDS ── */
+  .phase {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .phase-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 28px 28px 24px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .phase-header:hover { background: rgba(255,255,255,0.025); }
+  .phase-num {
+    flex-shrink: 0;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--flake), #1A82B0);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700;
+    color: #fff;
+  }
+  .phase-meta { flex: 1; }
+  .phase-title { font-size: 19px; font-weight: 600; color: #fff; }
+  .phase-sub { font-size: 13px; color: var(--slate); margin-top: 4px; }
+  .phase-badges {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+  }
+  .badge {
+    font-size: 11px; font-weight: 600;
+    padding: 3px 10px; border-radius: 20px;
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .badge-blue  { background: rgba(41,181,232,0.15); color: var(--flake); border: 1px solid rgba(41,181,232,0.3); }
+  .badge-gold  { background: rgba(245,166,35,0.15); color: var(--gold); border: 1px solid rgba(245,166,35,0.3); }
+  .badge-green { background: rgba(46,204,113,0.15); color: var(--green); border: 1px solid rgba(46,204,113,0.3); }
+  .phase-arrow { font-size: 20px; color: var(--slate); transition: transform .3s; margin-top: 2px; }
+  .phase.open .phase-arrow { transform: rotate(90deg); }
+
+  .phase-body { display: none; padding: 0 28px 28px; }
+  .phase.open .phase-body { display: block; }
+  .phase-body hr { border: none; border-top: 1px solid rgba(255,255,255,0.07); margin: 20px 0; }
+
+  /* ── WEEK ITEMS ── */
+  .week { margin-bottom: 22px; }
+  .week-label {
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--flake); font-weight: 600; margin-bottom: 8px;
+  }
+  .week h4 { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  .week p { font-size: 14px; color: var(--cloud); line-height: 1.65; }
+  .week ul { margin-top: 8px; padding-left: 18px; }
+  .week ul li { font-size: 14px; color: var(--cloud); margin-bottom: 4px; line-height: 1.5; }
+
+  /* ── RESOURCES ── */
+  .resources { margin-top: 20px; }
+  .resources-label {
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--gold); font-weight: 600; margin-bottom: 12px;
+  }
+  .resource-list { display: flex; flex-direction: column; gap: 8px; }
+  .resource {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-decoration: none;
+    color: inherit;
+    transition: background .2s, border-color .2s;
+  }
+  .resource:hover { background: rgba(41,181,232,0.08); border-color: rgba(41,181,232,0.25); }
+  .resource-icon { font-size: 18px; flex-shrink: 0; }
+  .resource-info { flex: 1; min-width: 0; }
+  .resource-title { font-size: 13px; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .resource-meta { font-size: 11px; color: var(--slate); margin-top: 2px; }
+  .resource-type {
+    font-size: 10px; font-weight: 600; letter-spacing: 1px;
+    text-transform: uppercase; padding: 2px 8px;
+    border-radius: 4px; flex-shrink: 0;
+  }
+  .rt-video { background: rgba(231,76,60,0.2); color: #E74C3C; }
+  .rt-doc   { background: rgba(41,181,232,0.15); color: var(--flake); }
+  .rt-lab   { background: rgba(46,204,113,0.15); color: var(--green); }
+  .rt-course{ background: rgba(245,166,35,0.15); color: var(--gold); }
+  .rt-article{ background: rgba(150,120,255,0.2); color: #A78FFF; }
+
+  /* ── SKILLS / OVERVIEW TAB ── */
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 36px;
+  }
+  .skill-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 18px 16px;
+  }
+  .skill-icon { font-size: 28px; margin-bottom: 10px; }
+  .skill-name { font-size: 14px; font-weight: 600; color: #fff; }
+  .skill-desc { font-size: 12px; color: var(--slate); margin-top: 4px; line-height: 1.5; }
+
+  .timeline-row {
+    display: flex; gap: 0;
+    margin: 36px 0;
+    border-radius: 10px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .tl-phase {
+    flex: 1; padding: 18px 14px; text-align: center;
+    border-right: 1px solid rgba(255,255,255,0.08);
+    position: relative;
+  }
+  .tl-phase:last-child { border-right: none; }
+  .tl-phase:nth-child(1) { background: rgba(41,181,232,0.12); }
+  .tl-phase:nth-child(2) { background: rgba(245,166,35,0.08); }
+  .tl-phase:nth-child(3) { background: rgba(46,204,113,0.08); }
+  .tl-phase:nth-child(4) { background: rgba(150,120,255,0.08); }
+  .tl-week { font-size: 10px; color: var(--slate); text-transform: uppercase; letter-spacing: 1px; }
+  .tl-name { font-size: 13px; font-weight: 600; color: #fff; margin-top: 4px; }
+
+  /* ── TIPS TAB ── */
+  .tip {
+    background: rgba(255,255,255,0.03);
+    border-left: 3px solid var(--flake);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .tip h4 { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  .tip p  { font-size: 13px; color: var(--cloud); line-height: 1.6; }
+  .tip.gold  { border-left-color: var(--gold); }
+  .tip.green { border-left-color: var(--green); }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(41,181,232,0.12);
+    color: var(--flake);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  h2 { font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  h3 { font-size: 17px; font-weight: 600; color: var(--cloud); margin-bottom: 16px; }
+  .intro-text { font-size: 14px; color: var(--slate); line-height: 1.7; margin-bottom: 28px; }
+
+  @media (max-width: 600px) {
+    header { padding: 32px 20px 40px; }
+    main { padding: 28px 16px 60px; }
+    .timeline-row { flex-direction: column; }
+    .tl-phase { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-label">Team Training Program · 2026</div>
+  <h1>Data Integration & Curation<br>on <span>Snowflake ❄️</span></h1>
+  <p>A structured 8-week curriculum to take your team from zero to production-ready — covering SQL basics, ETL/ELT, dimensional modeling, and modern Snowflake + dbt pipelines.</p>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-n">8</div><div class="stat-l">Weeks</div></div>
+    <div class="stat"><div class="stat-n">4</div><div class="stat-l">Phases</div></div>
+    <div class="stat"><div class="stat-n">20+</div><div class="stat-l">Resources</div></div>
+    <div class="stat"><div class="stat-n">4</div><div class="stat-l">Hands-on Labs</div></div>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('overview', this)">Overview</button>
+  <button onclick="showTab('curriculum', this)">Curriculum</button>
+  <button onclick="showTab('resources', this)">All Resources</button>
+  <button onclick="showTab('tips', this)">Manager Tips</button>
+</nav>
+
+<main>
+
+<!-- ═══════════════ OVERVIEW TAB ═══════════════ -->
+<section class="tab-panel active" id="tab-overview">
+  <h2>What your team will master</h2>
+  <p class="intro-text">Starting from absolute basics (SQL, databases, cloud concepts) and building up to ELT pipelines, dimensional models, and Snowflake-native features. Each phase has a practical lab so learning is always applied.</p>
+
+  <div class="skills-grid">
+    <div class="skill-card">
+      <div class="skill-icon">🗄️</div>
+      <div class="skill-name">SQL & Databases</div>
+      <div class="skill-desc">SELECT, JOIN, GROUP BY, CTEs, window functions</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">🏛️</div>
+      <div class="skill-name">Data Warehousing</div>
+      <div class="skill-desc">OLTP vs OLAP, layers (raw → curated → mart), SCD types</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">⭐</div>
+      <div class="skill-name">Dimensional Modeling</div>
+      <div class="skill-desc">Star & snowflake schemas, fact tables, dimension tables, grain</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">🔄</div>
+      <div class="skill-name">ETL / ELT Concepts</div>
+      <div class="skill-desc">Extract, Transform, Load — pipelines, staging, quality checks</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">❄️</div>
+      <div class="skill-name">Snowflake Platform</div>
+      <div class="skill-desc">Architecture, virtual warehouses, stages, tasks, streams</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">🔧</div>
+      <div class="skill-name">dbt (Data Build Tool)</div>
+      <div class="skill-desc">Models, tests, documentation, CI/CD for transformations</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">📊</div>
+      <div class="skill-name">Data Quality</div>
+      <div class="skill-desc">Profiling, testing, lineage tracking, governance basics</div>
+    </div>
+    <div class="skill-card">
+      <div class="skill-icon">🚀</div>
+      <div class="skill-name">Production Pipelines</div>
+      <div class="skill-desc">Orchestration, scheduling, incremental loads, monitoring</div>
+    </div>
+  </div>
+
+  <h3>Learning Timeline</h3>
+  <div class="timeline-row">
+    <div class="tl-phase">
+      <div class="tl-week">Weeks 1–2</div>
+      <div class="tl-name">Foundations</div>
+    </div>
+    <div class="tl-phase">
+      <div class="tl-week">Weeks 3–4</div>
+      <div class="tl-name">Snowflake Core</div>
+    </div>
+    <div class="tl-phase">
+      <div class="tl-week">Weeks 5–6</div>
+      <div class="tl-name">Modeling & ELT</div>
+    </div>
+    <div class="tl-phase">
+      <div class="tl-week">Weeks 7–8</div>
+      <div class="tl-name">Production & dbt</div>
+    </div>
+  </div>
+
+  <div class="tip">
+    <h4>💡 Guiding principle</h4>
+    <p>Each concept is learned <em>just-in-time</em> — before the lab that needs it. Avoid front-loading all theory. The best learning happens when the team hits a real problem and then discovers the solution together.</p>
+  </div>
+  <div class="tip gold">
+    <h4>⚙️ What you'll need</h4>
+    <p>A Snowflake free trial account (30-day, $400 credit — enough for all labs), a dbt Cloud free account, a GitHub account per person, and a shared S3 bucket or CSV sample data. All tools are free at this scale.</p>
+  </div>
+</section>
+
+<!-- ═══════════════ CURRICULUM TAB ═══════════════ -->
+<section class="tab-panel" id="tab-curriculum">
+
+  <!-- PHASE 1 -->
+  <div class="phase open" id="phase1">
+    <div class="phase-header" onclick="togglePhase('phase1')">
+      <div class="phase-num">1</div>
+      <div class="phase-meta">
+        <div class="phase-title">Foundations — SQL, Databases & Data Warehousing</div>
+        <div class="phase-sub">Weeks 1–2 · No prior knowledge assumed</div>
+        <div class="phase-badges">
+          <span class="badge badge-blue">SQL basics</span>
+          <span class="badge badge-blue">OLTP vs OLAP</span>
+          <span class="badge badge-blue">ETL concepts</span>
+          <span class="badge badge-gold">Lab: Query a public dataset</span>
+        </div>
+      </div>
+      <div class="phase-arrow">▶</div>
+    </div>
+    <div class="phase-body">
+      <div class="week">
+        <div class="week-label">Week 1</div>
+        <h4>Why data warehouses exist — and how they're different from databases</h4>
+        <p>Start here before any tool. The team needs to understand the problem Snowflake solves before touching it.</p>
+        <ul>
+          <li>What is a database? What is a data warehouse? (OLTP vs OLAP)</li>
+          <li>Why companies have a "single source of truth"</li>
+          <li>What is ETL? What is ELT? Why does the order matter?</li>
+          <li>The 3-layer architecture: Raw → Curated/Staging → Mart</li>
+          <li>SQL fundamentals: <code>SELECT</code>, <code>WHERE</code>, <code>JOIN</code>, <code>GROUP BY</code>, <code>ORDER BY</code></li>
+        </ul>
+      </div>
+      <hr>
+      <div class="week">
+        <div class="week-label">Week 2</div>
+        <h4>Dimensional Modeling — the language of analytics data</h4>
+        <ul>
+          <li>What are Fact Tables? (sales transactions, order events, clicks)</li>
+          <li>What are Dimension Tables? (customer, product, date, location)</li>
+          <li>Star Schema vs Snowflake Schema — when to use each</li>
+          <li>Slowly Changing Dimensions (SCD Type 1 & Type 2)</li>
+          <li>Grain: "what does one row represent?" — the most important question in modeling</li>
+        </ul>
+      </div>
+      <hr>
+      <div class="resources">
+        <div class="resources-label">📚 Resources for Phase 1</div>
+        <div class="resource-list">
+          <a class="resource" href="https://www.udemy.com/course/introduction-to-data-warehousing-and-etl-processing/" target="_blank">
+            <span class="resource-icon">🎓</span>
+            <div class="resource-info">
+              <div class="resource-title">Data Warehousing & ETL for Beginners — Udemy (under 3 hrs)</div>
+              <div class="resource-meta">Covers ETL, fact/dimension tables, SCD, surrogate keys · Paid but affordable</div>
+            </div>
+            <span class="resource-type rt-course">Course</span>
+          </a>
+          <a class="resource" href="https://www.softwaretestinghelp.com/dimensional-data-model-in-data-warehouse/" target="_blank">
+            <span class="resource-icon">📄</span>
+            <div class="resource-info">
+              <div class="resource-title">Dimensional Data Modeling — Complete Tutorial with Examples</div>
+              <div class="resource-meta">softwaretestinghelp.com · Free · Updated April 2025</div>
+            </div>
+            <span class="resource-type rt-article">Article</span>
+          </a>
+          <a class="resource" href="https://www.acte.in/data-warehouse-basics-for-beginners" target="_blank">
+            <span class="resource-icon">📄</span>
+            <div class="resource-info">
+              <div class="resource-title">Star Schema vs Snowflake Schema — Explained with SQL</div>
+              <div class="resource-meta">acte.in · Free · Updated Nov 2025</div>
+            </div>
+            <span class="resource-type rt-article">Article</span>
+          </a>
+          <a class="resource" href="https://www.domo.com/learn/article/etl-data-modeling" target="_blank">
+            <span class="resource-icon">📄</span>
+            <div class="resource-info">
+              <div class="resource-title">ETL Data Modeling Guide: Layers, Techniques & Best Practices</div>
+              <div class="resource-meta">domo.com · Free · Published June 2026</div>
+            </div>
+            <span class="resource-type rt-article">Article</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 2 -->
+  <div class="phase" id="phase2">
+    <div class="phase-header" onclick="togglePhase('phase2')">
+      <div class="phase-num">2</div>
+      <div class="phase-meta">
+        <div class="phase-title">Snowflake Platform — Architecture & Core Objects</div>
+        <div class="phase-sub">Weeks 3–4 · Hands-on with free trial account</div>
+        <div class="phase-badges">
+          <span class="badge badge-blue">Snowflake UI</span>
+          <span class="badge badge-blue">Stages & COPY INTO</span>
+          <span class="badge badge-blue">Virtual warehouses</span>
+          <span class="badge badge-gold">Lab: Load CSV data end-to-end</span>
+        </div>
+      </div>
+      <div class="phase-arrow">▶</div>
+    </div>
+    <div class="phase-body">
+      <div class="week">
+        <div class="week-label">Week 3</div>
+        <h4>Snowflake Architecture & Navigation</h4>
+        <ul>
+          <li>Why Snowflake separates storage from compute — and why that matters for cost</li>
+          <li>Key objects: Databases → Schemas → Tables → Views</li>
+          <li>Virtual Warehouses: sizes, auto-suspend, auto-resume</li>
+          <li>Roles & access control (SYSADMIN, ACCOUNTADMIN, custom roles)</li>
+          <li>The Snowflake Web UI: worksheets, query history, monitoring</li>
+          <li>SQL in Snowflake: <code>CREATE DATABASE</code>, <code>CREATE SCHEMA</code>, <code>CREATE TABLE</code></li>
+        </ul>
+      </div>
+      <hr>
+      <div class="week">
+        <div class="week-label">Week 4</div>
+        <h4>Loading Data into Snowflake</h4>
+        <ul>
+          <li>Internal vs External Stages (S3, Azure Blob, GCS)</li>
+          <li>File formats: CSV, JSON, Parquet</li>
+          <li><code>COPY INTO</code> command — bulk loading with error handling</li>
+          <li>Snowpipe for continuous / near-real-time ingestion</li>
+          <li>Data types, NULL handling, date formats in Snowflake</li>
+          <li>Lab: Load a 1M-row CSV from S3 into a raw schema</li>
+        </ul>
+      </div>
+      <hr>
+      <div class="resources">
+        <div class="resources-label">📚 Resources for Phase 2</div>
+        <div class="resource-list">
+          <a class="resource" href="https://www.youtube.com/watch?v=mP3QbYURT9k" target="_blank">
+            <span class="resource-icon">▶️</span>
+            <div class="resource-info">
+              <div class="resource-title">Learn Snowflake in 2 Hours — Step by Step for Beginners</div>
+              <div class="resource-meta">YouTube · Free · Jan 2025 · High ratings · Great intro video</div>
+            </div>
+            <span class="resource-type rt-video">Video</span>
+          </a>
+          <a class="resource" href="https://www.youtube.com/playlist?list=PLLnVzwYrikxn7x0ZD62_CEIgNuZfmv587" target="_blank">
+            <span class="resource-icon">▶️</span>
+            <div class="resource-info">
+              <div class="resource-title">Data Engineering with Snowflake — Zero to Hero Playlist (2025)</div>
+              <div class="resource-meta">YouTube Playlist · Free · Covers architecture, loading, SQL</div>
+            </div>
+            <span class="resource-type rt-video">Video</span>
+          </a>
+          <a class="resource" href="https://www.snowflake.com/en/developers/guides/snowflake-northstar-data-engineering/" target="_blank">
+            <span class="resource-icon">🧪</span>
+            <div class="resource-info">
+              <div class="resource-title">Snowflake Official Quickstart: Tasty Bytes End-to-End Pipeline</div>
+              <div class="resource-meta">snowflake.com · Free · Official hands-on guide by Snowflake team</div>
+            </div>
+            <span class="resource-type rt-lab">Lab</span>
+          </a>
+          <a class="resource" href="https://docs.snowflake.com/en/tutorials" target="_blank">
+            <span class="resource-icon">📄</span>
+            <div class="resource-info">
+              <div class="resource-title">Snowflake Official Documentation Tutorials</div>
+              <div class="resource-meta">docs.snowflake.com · Free · Comprehensive, always up-to-date</div>
+            </div>
+            <span class="resource-type rt-doc">Docs</span>
+          </a>
+          <a class="resource" href="https://dataengineeracademy.com/blog/snowflake-tutorial-overview/" target="_blank">
+            <span class="resource-icon">📄</span>
+            <div class="resource-info">
+              <div class="resource-title">Snowflake Tutorial Overview — Is It Worth Learning in 2026?</div>
+              <div class="resource-meta">dataengineeracademy.com · Free · Updated April 2026</div>
+            </div>
+            <span class="resource-type rt-article">Article</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 3 -->
+  <div class="phase" id="phase3">
+    <div class="phase-header" onclick="togglePhase('phase3')">
+      <div class="phase-num">3</div>
+      <div class="phase-meta">
+        <div class="phase-title">Dimensional Modeling in Practice — Star Schemas in Snowflake</div>
+        <div class="phase-sub">Weeks 5–6 · Build your first data mart</div>
+        <div class="phase-badges">
+          <span class="badge badge-blue">Star schema design</span>
+          <span class="badge badge-blue">SCD Type 2</span>
+          <span class="badge badge-blue">Advanced SQL</span>
+          <span class="badge badge-gold">Lab: Build a sales data mart</span>
+        </div>
+      </div>
+      <div class="phase-arrow">▶</div>
+    </div>
+    <div class="phase-body">
+      <div class="week">
+        <div class="week-label">Week 5</div>
+        <h4>Designing your first data mart in Snowflake</h4>
+        <ul>
+          <li>Translating a business question into a star schema design</li>
+          <li>Building <code>DIM_DATE</code>, <code>DIM_CUSTOMER</code>, <code>DIM_PRODUCT</code></li>
+          <li>Building <code>FACT_SALES</code> with surrogate keys</li>
+          <li>Enforcing referential integrity with constraints (informational)</li>
+          <li>Materialized Views vs regular Views — when to use each</li>
+        </ul>
+      </div>
+      <hr>
+      <div class="week">
+        <div class="week-label">Week 6</div>
+        <h4>Advanced SQL & Transformation Patterns</h4>
+        <ul>
+          <li>Window functions: <code>ROW_NUMBER</code>, <code>RANK</code>, <code>LAG</code>, <code>LEAD</code>, <code>SUM OVER</code></li>
+          <li>CTEs (Common Table Expressions) for readable transformation code</li>
+          <li>Slowly Changing Dimensions Type 2 with <code>MERGE</code> statements</li>
+          <li>Streams & Tasks: change data capture (CDC) in Snowflake natively</li>
+          <li>Data quality checks: <code>NOT NULL</code>, uniqueness, referential checks</li>
+        </ul>
+      </div>
+      <hr>
+      <div class="resources">
+        <div class="resources-label">📚 Resources for Phase 3</div>
+        <div class="resource-list">
+          <a class="resource" href="https://www.youtube.com/watch?v=LxoA4WaZ3HI" target="_blank">
+            <span class="resource-icon">▶️</span>
+            <div class="resource-info">
+              <div class="resource-title">Master Snowflake Data Engineering in 100 Days: Beginner to Pro</div>
+              <div class="resource-meta">YouTube · Free · Nov 2025 · Covers streams, tasks, modeling</div>
+            </div>
+            <span class="resource-type rt-video">Video</span>
+          </a>
+          <a class="resource" href="https://www.exasol.com/hub/data-warehouse/models-modeling/" target="_blank">
+            <span class="resource-icon">📄</span>
+            <div class="resource-info">
+              <div class="resource-title">Data Warehouse Models: Star, Snowflake, Data Vault & More</div>
+              <div class="resource-meta">exasol.com · Free · Comprehensive modeling guide · March 2026</div>
+            </div>
+            <span class="resource-type rt-article">Article</span>
+          </a>
+          <a class="resource" href="https://airbyte.com/data-engineering-resources/etl-data-modeling" target="_blank">
+            <span class="resource-icon">📄</span>
+            <div class="resource-info">
+              <div class="resource-title">ETL Data Modeling: Techniques, Benefits & Best Practices</div>
+              <div class="resource-meta">airbyte.com · Free · Covers ELT, dimensional, data vault</div>
+            </div>
+            <span class="resource-type rt-article">Article</span>
+          </a>
+          <a class="resource" href="https://learndataengineering.com/p/snowflake-for-data-engineers" target="_blank">
+            <span class="resource-icon">🎓</span>
+            <div class="resource-info">
+              <div class="resource-title">Snowflake for Data Engineers — Hands-On Course with Real Projects</div>
+              <div class="resource-meta">learndataengineering.com · Paid · Tasks, pipelines, Python, Power BI integration</div>
+            </div>
+            <span class="resource-type rt-course">Course</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 4 -->
+  <div class="phase" id="phase4">
+    <div class="phase-header" onclick="togglePhase('phase4')">
+      <div class="phase-num">4</div>
+      <div class="phase-meta">
+        <div class="phase-title">Production Pipelines — dbt, Orchestration & CI/CD</div>
+        <div class="phase-sub">Weeks 7–8 · Ship a real pipeline to production</div>
+        <div class="phase-badges">
+          <span class="badge badge-blue">dbt models</span>
+          <span class="badge badge-blue">dbt tests</span>
+          <span class="badge badge-green">Capstone project</span>
+          <span class="badge badge-gold">Lab: Full pipeline in dbt Cloud</span>
+        </div>
+      </div>
+      <div class="phase-arrow">▶</div>
+    </div>
+    <div class="phase-body">
+      <div class="week">
+        <div class="week-label">Week 7</div>
+        <h4>dbt — the modern transformation layer</h4>
+        <ul>
+          <li>What is dbt? Why it replaced hand-written ETL for transformations</li>
+          <li>dbt Cloud setup + connecting to Snowflake (5 minutes with Partner Connect)</li>
+          <li>dbt models: <code>.sql</code> files as version-controlled transformations</li>
+          <li>Materializations: <code>view</code>, <code>table</code>, <code>incremental</code>, <code>ephemeral</code></li>
+          <li><code>ref()</code> and <code>source()</code> functions — automatic lineage</li>
+          <li>dbt tests: <code>not_null</code>, <code>unique</code>, <code>relationships</code>, <code>accepted_values</code></li>
+          <li>dbt docs: auto-generated data catalog with lineage graph</li>
+        </ul>
+      </div>
+      <hr>
+      <div class="week">
+        <div class="week-label">Week 8</div>
+        <h4>Capstone: Build & deploy a full pipeline</h4>
+        <p>The team builds a complete end-to-end pipeline using everything learned:</p>
+        <ul>
+          <li>Ingest raw CSV data into Snowflake <code>RAW</code> schema via Stage + COPY INTO</li>
+          <li>Build dbt models: staging layer → dimension tables → fact table</li>
+          <li>Add dbt tests for data quality at each layer</li>
+          <li>Schedule with dbt Cloud Jobs on a cron</li>
+          <li>Connect a BI tool (Snowsight or Metabase) to the mart layer</li>
+          <li>Team presents pipeline + data model to stakeholders</li>
+        </ul>
+      </div>
+      <hr>
+      <div class="resources">
+        <div class="resources-label">📚 Resources for Phase 4</div>
+        <div class="resource-list">
+          <a class="resource" href="https://www.youtube.com/watch?v=jsfcekyg4eA" target="_blank">
+            <span class="resource-icon">▶️</span>
+            <div class="resource-info">
+              <div class="resource-title">dbt End-to-End Full Course with Snowflake — Zero to CI/CD</div>
+              <div class="resource-meta">YouTube · Free · April 2026 · Most up-to-date dbt + Snowflake video</div>
+            </div>
+            <span class="resource-type rt-video">Video</span>
+          </a>
+          <a class="resource" href="https://www.youtube.com/watch?v=sYjKpSsfDyk" target="_blank">
+            <span class="resource-icon">▶️</span>
+            <div class="resource-info">
+              <div class="resource-title">Master Snowflake & dbt: Future-Proof Your Career</div>
+              <div class="resource-meta">YouTube · KSR Datavision · March 2025 · Comprehensive walkthrough</div>
+            </div>
+            <span class="resource-type rt-video">Video</span>
+          </a>
+          <a class="resource" href="https://docs.getdbt.com/guides/snowflake" target="_blank">
+            <span class="resource-icon">🧪</span>
+            <div class="resource-info">
+              <div class="resource-title">Official dbt Quickstart for Snowflake — dbt Developer Hub</div>
+              <div class="resource-meta">docs.getdbt.com · Free · Official guide, always current</div>
+            </div>
+            <span class="resource-type rt-lab">Lab</span>
+          </a>
+          <a class="resource" href="https://www.getdbt.com/dbt-learn" target="_blank">
+            <span class="resource-icon">🎓</span>
+            <div class="resource-info">
+              <div class="resource-title">dbt Fundamentals — Free Official Course by dbt Labs</div>
+              <div class="resource-meta">getdbt.com · Free with account · Videos + exercises · Best dbt starting point</div>
+            </div>
+            <span class="resource-type rt-course">Course</span>
+          </a>
+          <a class="resource" href="https://www.udemy.com/course/snowflake-dbt-a-hands-on-guide/" target="_blank">
+            <span class="resource-icon">🎓</span>
+            <div class="resource-info">
+              <div class="resource-title">Complete Snowflake & dbt Hands-On Course — Udemy</div>
+              <div class="resource-meta">Udemy · Paid · 35M row dataset, tasks, DAGs, CI/CD · Updated May 2026</div>
+            </div>
+            <span class="resource-type rt-course">Course</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ═══════════════ ALL RESOURCES TAB ═══════════════ -->
+<section class="tab-panel" id="tab-resources">
+  <h2>All Resources — Curated & Verified</h2>
+  <p class="intro-text">Every link below is free or widely available. Sorted by type so you can build a learning library for the team.</p>
+
+  <h3>🎬 Videos & Playlists</h3>
+  <div class="resource-list" style="margin-bottom:28px">
+    <a class="resource" href="https://www.youtube.com/watch?v=mP3QbYURT9k" target="_blank">
+      <span class="resource-icon">▶️</span>
+      <div class="resource-info">
+        <div class="resource-title">Learn Snowflake in 2 Hours — Beginners Step by Step</div>
+        <div class="resource-meta">YouTube · Jan 2025 · Phase 2 · Best single intro video</div>
+      </div>
+      <span class="resource-type rt-video">Video</span>
+    </a>
+    <a class="resource" href="https://www.youtube.com/playlist?list=PLLnVzwYrikxn7x0ZD62_CEIgNuZfmv587" target="_blank">
+      <span class="resource-icon">▶️</span>
+      <div class="resource-info">
+        <div class="resource-title">Data Engineering with Snowflake: Zero to Hero Playlist (2025)</div>
+        <div class="resource-meta">YouTube Playlist · Free · Full series from basics to advanced</div>
+      </div>
+      <span class="resource-type rt-video">Video</span>
+    </a>
+    <a class="resource" href="https://www.youtube.com/watch?v=LxoA4WaZ3HI" target="_blank">
+      <span class="resource-icon">▶️</span>
+      <div class="resource-info">
+        <div class="resource-title">Master Snowflake Data Engineering in 100 Days</div>
+        <div class="resource-meta">YouTube · Nov 2025 · Streams, tasks, CDC, modeling</div>
+      </div>
+      <span class="resource-type rt-video">Video</span>
+    </a>
+    <a class="resource" href="https://www.youtube.com/watch?v=jsfcekyg4eA" target="_blank">
+      <span class="resource-icon">▶️</span>
+      <div class="resource-info">
+        <div class="resource-title">dbt End-to-End Full Course with Snowflake (April 2026)</div>
+        <div class="resource-meta">YouTube · Most current dbt + Snowflake full walkthrough</div>
+      </div>
+      <span class="resource-type rt-video">Video</span>
+    </a>
+    <a class="resource" href="https://www.youtube.com/watch?v=sYjKpSsfDyk" target="_blank">
+      <span class="resource-icon">▶️</span>
+      <div class="resource-info">
+        <div class="resource-title">Master Snowflake & dbt: Future-Proof Your Career — KSR Datavision</div>
+        <div class="resource-meta">YouTube · March 2025 · dbt Cloud + Snowflake integration</div>
+      </div>
+      <span class="resource-type rt-video">Video</span>
+    </a>
+  </div>
+
+  <h3>🧪 Hands-On Labs & Quickstarts</h3>
+  <div class="resource-list" style="margin-bottom:28px">
+    <a class="resource" href="https://www.snowflake.com/en/developers/guides/snowflake-northstar-data-engineering/" target="_blank">
+      <span class="resource-icon">🧪</span>
+      <div class="resource-info">
+        <div class="resource-title">Snowflake Quickstart: Tasty Bytes End-to-End Data Pipeline</div>
+        <div class="resource-meta">Official · Free · Build a real pipeline with Snowflake + Python + Streamlit</div>
+      </div>
+      <span class="resource-type rt-lab">Lab</span>
+    </a>
+    <a class="resource" href="https://docs.getdbt.com/guides/snowflake" target="_blank">
+      <span class="resource-icon">🧪</span>
+      <div class="resource-info">
+        <div class="resource-title">dbt Official Quickstart for Snowflake</div>
+        <div class="resource-meta">docs.getdbt.com · Free · Connect dbt Cloud to Snowflake in minutes</div>
+      </div>
+      <span class="resource-type rt-lab">Lab</span>
+    </a>
+  </div>
+
+  <h3>🎓 Structured Courses</h3>
+  <div class="resource-list" style="margin-bottom:28px">
+    <a class="resource" href="https://www.getdbt.com/dbt-learn" target="_blank">
+      <span class="resource-icon">🎓</span>
+      <div class="resource-info">
+        <div class="resource-title">dbt Fundamentals — Free Official Course by dbt Labs</div>
+        <div class="resource-meta">getdbt.com · Free · Best first dbt course, made by the creators</div>
+      </div>
+      <span class="resource-type rt-course">Course</span>
+    </a>
+    <a class="resource" href="https://www.udemy.com/course/introduction-to-data-warehousing-and-etl-processing/" target="_blank">
+      <span class="resource-icon">🎓</span>
+      <div class="resource-info">
+        <div class="resource-title">Data Warehousing & ETL Processing for Beginners — Udemy</div>
+        <div class="resource-meta">Udemy · Paid · Under 3 hours · ETL, SCD, fact tables, dimensional modeling</div>
+      </div>
+      <span class="resource-type rt-course">Course</span>
+    </a>
+    <a class="resource" href="https://www.udemy.com/course/snowflake-dbt-a-hands-on-guide/" target="_blank">
+      <span class="resource-icon">🎓</span>
+      <div class="resource-info">
+        <div class="resource-title">Complete Snowflake & dbt Hands-On Course — Udemy</div>
+        <div class="resource-meta">Udemy · Paid · 35M row real data, full CI/CD, updated May 2026</div>
+      </div>
+      <span class="resource-type rt-course">Course</span>
+    </a>
+    <a class="resource" href="https://learndataengineering.com/p/snowflake-for-data-engineers" target="_blank">
+      <span class="resource-icon">🎓</span>
+      <div class="resource-info">
+        <div class="resource-title">Snowflake for Data Engineers — Hands-On with Real Projects</div>
+        <div class="resource-meta">learndataengineering.com · Paid · Python + SQL + Power BI + Tasks</div>
+      </div>
+      <span class="resource-type rt-course">Course</span>
+    </a>
+  </div>
+
+  <h3>📄 Articles & Reference</h3>
+  <div class="resource-list">
+    <a class="resource" href="https://docs.snowflake.com/en/tutorials" target="_blank">
+      <span class="resource-icon">📄</span>
+      <div class="resource-info">
+        <div class="resource-title">Snowflake Official Documentation & Tutorials</div>
+        <div class="resource-meta">docs.snowflake.com · Always current · Bookmark for the whole team</div>
+      </div>
+      <span class="resource-type rt-doc">Docs</span>
+    </a>
+    <a class="resource" href="https://www.exasol.com/hub/data-warehouse/models-modeling/" target="_blank">
+      <span class="resource-icon">📄</span>
+      <div class="resource-info">
+        <div class="resource-title">Data Warehouse Models: Star, Snowflake, Data Vault & Galaxy</div>
+        <div class="resource-meta">exasol.com · Updated March 2026 · Great reference for modeling patterns</div>
+      </div>
+      <span class="resource-type rt-article">Article</span>
+    </a>
+    <a class="resource" href="https://www.domo.com/learn/article/etl-data-modeling" target="_blank">
+      <span class="resource-icon">📄</span>
+      <div class="resource-info">
+        <div class="resource-title">ETL vs ELT Data Modeling Guide — Domo</div>
+        <div class="resource-meta">domo.com · June 2026 · Best decision framework for ETL vs ELT choice</div>
+      </div>
+      <span class="resource-type rt-article">Article</span>
+    </a>
+    <a class="resource" href="https://airbyte.com/data-engineering-resources/etl-data-modeling" target="_blank">
+      <span class="resource-icon">📄</span>
+      <div class="resource-info">
+        <div class="resource-title">ETL Data Modeling: Techniques & Best Practices — Airbyte</div>
+        <div class="resource-meta">airbyte.com · Covers dimensional, data vault, anchor modeling</div>
+      </div>
+      <span class="resource-type rt-article">Article</span>
+    </a>
+    <a class="resource" href="https://www.softwaretestinghelp.com/dimensional-data-model-in-data-warehouse/" target="_blank">
+      <span class="resource-icon">📄</span>
+      <div class="resource-info">
+        <div class="resource-title">Dimensional Data Model Tutorial with Examples — SoftwareTestingHelp</div>
+        <div class="resource-meta">Updated April 2025 · Great for Phase 1 reading assignments</div>
+      </div>
+      <span class="resource-type rt-article">Article</span>
+    </a>
+  </div>
+</section>
+
+<!-- ═══════════════ MANAGER TIPS TAB ═══════════════ -->
+<section class="tab-panel" id="tab-tips">
+  <h2>Manager Tips — Running This Program</h2>
+  <p class="intro-text">Practical advice for leading a team through this curriculum without it dying after week two.</p>
+
+  <div class="tip">
+    <h4>🗓️ Schedule a fixed weekly "Lab Hour"</h4>
+    <p>Block 60–90 minutes every week where the whole team works on the lab together. Learning dies when it's purely async and self-paced. Shared struggle and shared wins build the team's data culture faster than any course.</p>
+  </div>
+  <div class="tip">
+    <h4>📐 Use real data from day one</h4>
+    <p>If possible, find a sanitized subset of your actual data for the labs instead of generic datasets. When the team sees columns they recognize, motivation jumps immediately. Even a flattened CSV export from a real system works.</p>
+  </div>
+  <div class="tip gold">
+    <h4>💰 Budget for Snowflake credits</h4>
+    <p>The 30-day free trial gives $400 in credits — more than enough for all 8 weeks at beginner usage levels. For a larger team, consider one shared training account rather than individual ones to keep costs predictable. Snowflake's auto-suspend (set to 60s) is your best friend.</p>
+  </div>
+  <div class="tip gold">
+    <h4>🏗️ Pick one project domain and stick to it</h4>
+    <p>Choose one fictional or real business scenario (e.g., an e-commerce store with orders, customers, and products) and build <em>everything</em> in that domain across all 8 weeks. By the end, they'll have built a full data mart, and the context will reinforce every concept.</p>
+  </div>
+  <div class="tip green">
+    <h4>✅ Assessment: Code reviews, not quizzes</h4>
+    <p>Don't test with multiple choice. Instead, do weekly 15-minute "model reviews" where one person shares their SQL or dbt model and the team gives feedback. This mirrors real work and builds code review culture early.</p>
+  </div>
+  <div class="tip green">
+    <h4>🎯 Define "done" for each week</h4>
+    <p>Give each week a clear deliverable. Week 3 done = "You can create a database, schema, table, and query it." Week 7 done = "Your dbt model runs clean with at least 3 tests passing." Clarity prevents drift.</p>
+  </div>
+  <div class="tip">
+    <h4>📚 Recommended reading order for foundational concepts</h4>
+    <p>If someone asks "what should I read first?" → Kimball's dimensional modeling principles (covered in the Udemy beginner course) → then the Snowflake architecture overview → then start hands-on. Theory without tools feels abstract; tools without theory create unmaintainable pipelines.</p>
+  </div>
+  <div class="tip">
+    <h4>🔗 Key vocabulary to standardize early</h4>
+    <p>Before week 3, agree on naming conventions as a team: <code>raw_</code>, <code>stg_</code>, <code>dim_</code>, <code>fct_</code> prefixes for schemas/tables. dbt's community conventions are excellent defaults. Starting with naming chaos makes everything harder to debug later.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+  function showTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function togglePhase(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('open');
+  }
+</script>
+</body>
+</html>
